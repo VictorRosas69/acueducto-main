@@ -1,39 +1,185 @@
+// ============================================
+// IMPORTS DE REACT
+// ============================================
+// useState: Hook para crear variables de estado que React observa
+//   - Cuando cambian, React re-renderiza el componente automáticamente
+//   - Sintaxis: const [valor, setValor] = useState(valorInicial)
+// useEffect: Hook para efectos secundarios (side effects)
+//   - Se ejecuta DESPUÉS del render
+//   - Usado para: llamadas a API, suscripciones, timers
+//   - Sintaxis: useEffect(() => { código }, [dependencias])
+// useMemo: Hook para memorización (cachear resultados)
+//   - Memoriza el resultado de un cálculo costoso
+//   - Solo recalcula cuando sus dependencias cambian
+//   - Sintaxis: const valor = useMemo(() => { cálculo }, [dependencias])
 import { useState, useEffect, useMemo } from 'react';
+
+// ============================================
+// IMPORTS DE SERVICIOS
+// ============================================
+// Importar funciones que obtienen datos de Supabase
+// Cada función es asíncrona y retorna un array de objetos
 import { getUsuarios } from '../services/usuariosService';
 import { getPredios } from '../services/prediosService';
 import { getMatriculas } from '../services/matriculasService';
 import { getFacturas } from '../services/facturasService';
 import { getSolicitudes } from '../services/solicitudesService';
 
+// ============================================
+// COMPONENTE PRINCIPAL: HomePage
+// ============================================
+// Este es el componente principal que muestra una tabla dinámica
+// que puede mostrar 5 tipos de datos diferentes (usuarios, predios, etc.)
+// PATRÓN: Un solo componente para múltiples módulos usando configuración
 export default function HomePage() {
-  // Estado para manejar los datos y tipo de vista
+  // ============================================
+  // ESTADO DEL COMPONENTE
+  // ============================================
+  // El estado son variables que React observa. Cuando cambian, React re-renderiza.
+  
+  // ESTADO 1: data - Almacena los registros actuales
+  // Tipo: Array de objetos
+  // Ejemplo: [{ id: 1, nombre: 'Juan' }, { id: 2, nombre: 'María' }]
+  // USO: Contiene los datos que se muestran en la tabla
   const [data, setData] = useState([]);
+  
+  // ESTADO 2: loading - Indica si se están cargando datos
+  // Tipo: Boolean (true/false)
+  // true: Muestra spinner de carga
+  // false: Muestra tabla con datos
+  // VALOR INICIAL: true (porque al montar el componente, inmediatamente carga datos)
   const [loading, setLoading] = useState(true);
+  
+  // ESTADO 3: searchTerm - Texto que el usuario escribe en el buscador
+  // Tipo: String
+  // Ejemplo: '', 'juan', '123456'
+  // USO: Filtrar registros que coincidan con el término
   const [searchTerm, setSearchTerm] = useState('');
+  
+  // ESTADO 4: filterType - Filtro seleccionado por el usuario
+  // Tipo: String
+  // Valores posibles: 'todos', 'activas', 'suspendidas', 'pendientes', 'vencidas', etc.
+  // USO: Filtrar registros por estado específico
   const [filterType, setFilterType] = useState('todos');
+  
+  // ESTADO 5: dataType - Módulo activo (qué tipo de datos mostrar)
+  // Tipo: String
+  // Valores posibles: 'usuarios', 'predios', 'matriculas', 'facturas', 'solicitudes'
+  // VALOR INICIAL: 'facturas' (módulo más importante del sistema)
+  // USO: Determina qué servicio llamar y qué columnas mostrar
   const [dataType, setDataType] = useState('facturas');
+  
+  // ESTADO 6: sortConfig - Configuración del ordenamiento actual
+  // Tipo: Object con { key: string|null, direction: 'asc'|'desc' }
+  // key: Nombre de la columna por la que se ordena (null = sin ordenar)
+  // direction: 'asc' (ascendente A→Z) o 'desc' (descendente Z→A)
+  // USO: Ordenar la tabla al hacer clic en encabezados
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
+  
+  // ESTADO 7: currentPage - Número de la página actual en la paginación
+  // Tipo: Number (1, 2, 3, ...)
+  // VALOR INICIAL: 1 (primera página)
+  // USO: Controlar qué registros mostrar en la tabla
   const [currentPage, setCurrentPage] = useState(1);
+  
+  // ESTADO 8: itemsPerPage - Cantidad de registros a mostrar por página
+  // Tipo: Number
+  // Valores posibles: 10, 25, 50, 100
+  // VALOR INICIAL: 10
+  // USO: Calcular el slice de datos para la página actual
   const [itemsPerPage, setItemsPerPage] = useState(10);
+  
+  // ESTADO 9: apiError - Mensaje de error si falla la carga de datos
+  // Tipo: String | null
+  // null: Sin error
+  // String: Mensaje de error para mostrar al usuario
+  // USO: Mostrar mensaje de error si falla la carga de datos
   const [apiError, setApiError] = useState(null);
 
-  // Configuración de tipos de datos y sus servicios
+  // ============================================
+  // CONFIGURACIÓN DINÁMICA: dataConfig
+  // ============================================
+  // Este objeto centraliza TODA la configuración de cada módulo
+  // VENTAJA: Un solo componente puede manejar 5 módulos diferentes
+  // PATRÓN: Configuración sobre código (Configuration over Code)
+  // 
+  // ESTRUCTURA:
+  // {
+  //   nombreModulo: {
+  //     service: función que obtiene los datos,
+  //     title: título del módulo,
+  //     icon: emoji representativo,
+  //     color: color del tema,
+  //     searchPlaceholder: texto de ayuda en búsqueda,
+  //     columns: array de objetos que define las columnas,
+  //     searchFields: array de campos en los que buscar
+  //   }
+  // }
   const dataConfig = {
+    // ============================================
+    // CONFIGURACIÓN DEL MÓDULO: USUARIOS
+    // ============================================
     usuarios: {
+      // service: Función que se llamará para obtener datos
+      // Se ejecutará como: await config.service()
       service: getUsuarios,
+      
+      // title: Título que se muestra en el encabezado de la tabla
       title: 'Usuarios Registrados',
+      
+      // icon: Emoji que representa visualmente el módulo
       icon: '👥',
+      
+      // color: Color del tema (usado en gradientes y badges)
       color: 'blue',
+      
+      // searchPlaceholder: Texto de ayuda en el input de búsqueda
       searchPlaceholder: 'Buscar por nombre, cédula, teléfono o correo...',
+      
+      // columns: Array de objetos que define las columnas de la tabla
+      // Cada objeto tiene:
+      //   - key: Nombre del campo en el objeto de datos
+      //   - label: Texto del encabezado de la columna
+      //   - type: (opcional) Tipo especial de renderizado
+      //   - sortable: Si se puede ordenar por esta columna
       columns: [
-        { key: 'cc', label: 'Cédula', sortable: true },
-        { key: 'nombre_completo', label: 'Nombre Completo', type: 'computed', sortable: true },
-        { key: 'telefono', label: 'Teléfono', sortable: false },
-        { key: 'correo', label: 'Correo', sortable: true },
-        { key: 'fecha', label: 'Fecha Registro', type: 'date', sortable: true }
+        { 
+          key: 'cc',                    // Campo: item.cc
+          label: 'Cédula',              // Encabezado: "Cédula"
+          sortable: true                // Se puede ordenar
+        },
+        { 
+          key: 'nombre_completo',       // Campo calculado (no existe en BD)
+          label: 'Nombre Completo', 
+          type: 'computed',             // Tipo especial: se calcula en tiempo real
+          sortable: true                // nombre + apellido
+        },
+        { 
+          key: 'telefono', 
+          label: 'Teléfono', 
+          sortable: false               // No ordenable (no tiene sentido ordenar teléfonos)
+        },
+        { 
+          key: 'correo', 
+          label: 'Correo', 
+          sortable: true 
+        },
+        { 
+          key: 'fecha', 
+          label: 'Fecha Registro', 
+          type: 'date',                 // Tipo especial: se formatea como fecha
+          sortable: true                // '2025-01-15' → '15/01/2025'
+        }
       ],
+      
+      // searchFields: Campos en los que se busca cuando el usuario escribe
+      // IMPORTANTE: Son los nombres de los campos en el objeto, NO las columnas visibles
+      // Ejemplo: Si usuario busca "juan", buscará en item.nombre, item.apellido, etc.
       searchFields: ['nombre', 'apellido', 'cc', 'correo', 'telefono']
     },
+    // ============================================
+    // CONFIGURACIÓN DEL MÓDULO: PREDIOS
+    // ============================================
     predios: {
       service: getPredios,
       title: 'Predios Registrados',
@@ -45,11 +191,20 @@ export default function HomePage() {
         { key: 'direccion', label: 'Dirección', sortable: true },
         { key: 'propietario_nombre', label: 'Propietario', sortable: true },
         { key: 'telefono', label: 'Teléfono', sortable: false },
-        { key: 'tipo', label: 'Tipo', type: 'badge', sortable: true },
+        { 
+          key: 'tipo', 
+          label: 'Tipo', 
+          type: 'badge',                // Tipo especial: se muestra como badge con color
+          sortable: true                // Valores: 'Residencial', 'Comercial', 'Industrial'
+        },
         { key: 'fecha_registro', label: 'Fecha Registro', type: 'date', sortable: true }
       ],
       searchFields: ['direccion', 'propietario_cc', 'propietario_nombre', 'telefono', 'correo', 'tipo']
     },
+    
+    // ============================================
+    // CONFIGURACIÓN DEL MÓDULO: MATRÍCULAS
+    // ============================================
     matriculas: {
       service: getMatriculas,
       title: 'Matrículas Registradas',
@@ -61,15 +216,24 @@ export default function HomePage() {
         { key: 'direccion', label: 'Dirección', sortable: true },
         { key: 'propietario_nombre', label: 'Propietario', sortable: true },
         { key: 'tipo_predio', label: 'Tipo', sortable: true },
-        { key: 'estado', label: 'Estado', type: 'badge', sortable: true },
+        { 
+          key: 'estado', 
+          label: 'Estado', 
+          type: 'badge',                // Badge con colores según estado
+          sortable: true                // Valores: 'Activa', 'Suspendida', 'Cancelada'
+        },
         { key: 'fecha', label: 'Fecha', type: 'date', sortable: true }
       ],
       searchFields: ['cod_matricula', 'direccion', 'propietario_nombre', 'tipo_predio', 'estado']
     },
+    
+    // ============================================
+    // CONFIGURACIÓN DEL MÓDULO: FACTURAS
+    // ============================================
     facturas: {
       service: getFacturas,
       title: 'Facturas del Sistema',
-      icon: '💰',
+      icon: '�',
       color: 'green',
       searchPlaceholder: 'Buscar por cédula, propietario, dirección o código...',
       columns: [
@@ -80,13 +244,26 @@ export default function HomePage() {
         { key: 'cod_matricula', label: 'Matrícula', sortable: true },
         { key: 'fecha_creacion', label: 'Fecha Creación', type: 'date', sortable: true },
         { key: 'fecha_vencimiento', label: 'Vencimiento', type: 'date', sortable: true },
-        { key: 'valor_mensual', label: 'Valor Mensual', type: 'currency', sortable: true },
-        { key: 'meses_atrasados', label: 'Meses Atrasados', sortable: true },
+        { 
+          key: 'valor_mensual', 
+          label: 'Valor Mensual', 
+          type: 'currency',             // Tipo especial: se formatea como moneda
+          sortable: true                // 50000 → '$50.000'
+        },
+        { 
+          key: 'meses_atrasados',       // Campo calculado en el servicio
+          label: 'Meses Atrasados',     // Tiene renderizado especial con badges
+          sortable: true 
+        },
         { key: 'valor_total', label: 'Total a Pagar', type: 'currency', sortable: true },
         { key: 'estado', label: 'Estado', type: 'badge', sortable: true }
       ],
       searchFields: ['cedula', 'propietario', 'direccion', 'cod_matricula', 'estado']
     },
+    
+    // ============================================
+    // CONFIGURACIÓN DEL MÓDULO: SOLICITUDES
+    // ============================================
     solicitudes: {
       service: getSolicitudes,
       title: 'Solicitudes de Mantenimiento',
@@ -99,60 +276,232 @@ export default function HomePage() {
         { key: 'direccion', label: 'Dirección', sortable: true },
         { key: 'propietario_nombre', label: 'Propietario', sortable: true },
         { key: 'estado', label: 'Estado', type: 'badge', sortable: true },
-        { key: 'prioridad', label: 'Prioridad', type: 'badge', sortable: true },
-        { key: 'observaciones', label: 'Observaciones', sortable: false }
+        { 
+          key: 'prioridad', 
+          label: 'Prioridad', 
+          type: 'badge',                // Badge con colores según prioridad
+          sortable: true                // Valores: 'Urgente', 'Alta', 'Media', 'Baja'
+        },
+        { 
+          key: 'observaciones', 
+          label: 'Observaciones', 
+          sortable: false               // No ordenable (texto largo)
+        }
       ],
       searchFields: ['id', 'cod_matricula', 'direccion', 'propietario_nombre', 'estado', 'prioridad']
     }
   };
+  
+  // ============================================
+  // TIPOS DE COLUMNAS EXPLICADOS:
+  // ============================================
+  // 1. type: 'computed' - Campo calculado en tiempo real
+  //    Ejemplo: nombre_completo = nombre + apellido
+  //
+  // 2. type: 'date' - Se formatea como fecha
+  //    Ejemplo: '2025-01-15' → '15/01/2025'
+  //
+  // 3. type: 'currency' - Se formatea como moneda
+  //    Ejemplo: 50000 → '$50.000'
+  //
+  // 4. type: 'badge' - Se muestra como badge con color
+  //    Ejemplo: 'Activa' → badge verde, 'Vencida' → badge rojo
+  //
+  // 5. Sin type (default) - Se muestra tal cual
+  //    Ejemplo: texto, números, IDs
 
-  // Cargar datos según el tipo seleccionado
+  // ============================================
+  // useEffect: CARGA DE DATOS
+  // ============================================
+  // Este efecto se ejecuta cuando cambia 'dataType' (el módulo activo)
+  // PROPÓSITO: Cargar datos automáticamente al cambiar de módulo
+  // 
+  // FLUJO:
+  // 1. Usuario hace clic en "Usuarios"
+  // 2. setDataType('usuarios') actualiza el estado
+  // 3. React detecta cambio en dataType
+  // 4. useEffect se ejecuta
+  // 5. Llama a getUsuarios()
+  // 6. Actualiza 'data' con los resultados
+  // 7. React re-renderiza con nuevos datos
   useEffect(() => {
+    // ============================================
+    // FUNCIÓN ASÍNCRONA INTERNA
+    // ============================================
+    // ¿POR QUÉ UNA FUNCIÓN INTERNA?
+    // - useEffect no puede ser async directamente
+    // - Necesitamos await para esperar la respuesta de Supabase
+    // - Solución: Crear función async dentro y ejecutarla
     const fetchData = async () => {
       try {
-        setLoading(true);
-        setApiError(null);
+        // ============================================
+        // PASO 1: INICIAR ESTADO DE CARGA
+        // ============================================
+        setLoading(true);              // Mostrar spinner
+        setApiError(null);             // Limpiar errores previos
+        
+        // ============================================
+        // PASO 2: OBTENER CONFIGURACIÓN DEL MÓDULO ACTUAL
+        // ============================================
+        // Si dataType = 'facturas', obtiene dataConfig['facturas']
+        // Resultado: { service: getFacturas, title: '...', columns: [...], ... }
         const config = dataConfig[dataType];
 
+        // ============================================
+        // PASO 3: VALIDAR QUE EXISTE LA CONFIGURACIÓN
+        // ============================================
+        // Verificar que existe la configuración y el servicio
+        // Si falta algo, mostrar error y salir
         if (!config || !config.service) {
           setApiError(`Servicio no encontrado para ${dataType}`);
-          setData([]);
-          return;
+          setData([]);                 // Limpiar datos
+          return;                      // Salir de la función
         }
 
+        // ============================================
+        // PASO 4: LLAMAR AL SERVICIO
+        // ============================================
+        // config.service es la función (ej: getFacturas)
+        // await espera a que termine la consulta a Supabase
+        // result contiene el array de datos
+        // EJEMPLO: result = [{id: 1, valor: 50000, ...}, {id: 2, ...}]
         const result = await config.service();
+        
+        // ============================================
+        // PASO 5: VALIDAR QUE RESULT ES UN ARRAY
+        // ============================================
+        // Operador ternario: condición ? siTrue : siFalse
+        // Si result es array, usarlo; si no, usar array vacío
+        // ¿POR QUÉ? Evitar errores al hacer .map() más adelante
         const dataArray = Array.isArray(result) ? result : [];
-        setData(dataArray);
-        setCurrentPage(1); // Reset a la primera página al cambiar de tipo
+        
+        // ============================================
+        // PASO 6: ACTUALIZAR ESTADO CON LOS DATOS
+        // ============================================
+        setData(dataArray);            // Guardar datos en estado
+        
+        // ============================================
+        // PASO 7: RESET DE PÁGINA
+        // ============================================
+        // Volver a página 1 al cambiar de módulo
+        // ¿POR QUÉ RESETEAR?
+        // - Usuario está en página 5 de usuarios (50 usuarios)
+        // - Cambia a predios (solo 15 predios, 2 páginas)
+        // - Sin reset: Intentaría mostrar página 5 (vacía)
+        // - Con reset: Muestra página 1 (con datos)
+        setCurrentPage(1);
+        
       } catch (error) {
+        // ============================================
+        // MANEJO DE ERRORES
+        // ============================================
+        // Si algo falla (red, permisos, etc.), capturar el error
         console.error(`Error al cargar ${dataType}:`, error);
         setApiError(`No se pudieron cargar los ${dataType}`);
-        setData([]);
+        setData([]);                   // Limpiar datos
       } finally {
-        setLoading(false);
+        // ============================================
+        // FINALIZAR CARGA
+        // ============================================
+        // finally se ejecuta SIEMPRE (haya error o no)
+        // Garantiza que el spinner se oculte
+        setLoading(false);             // Ocultar spinner
       }
     };
 
+    // ============================================
+    // EJECUTAR LA FUNCIÓN
+    // ============================================
     fetchData();
+    
   }, [dataType]);
+  // ↑ ARRAY DE DEPENDENCIAS
+  // useEffect se ejecuta cuando cambia dataType
+  // Solo dataType está en el array, por lo que solo se ejecuta cuando cambia el módulo
 
-  // Función auxiliar para obtener valor de campo
+  // ============================================
+  // FUNCIÓN AUXILIAR: getFieldValue
+  // ============================================
+  // PROPÓSITO: Obtener el valor de un campo de forma segura
+  // 
+  // PROBLEMA QUE RESUELVE:
+  // - Campos que pueden venir de diferentes fuentes
+  // - Campos calculados (nombre_completo = nombre + apellido)
+  // - Campos anidados (propietario.nombre)
+  // - Valores null/undefined que pueden romper la app
+  //
+  // PARÁMETROS:
+  // - item: Objeto con los datos del registro
+  // - fieldKey: Nombre del campo a obtener
+  //
+  // RETORNA: El valor del campo o '' si no existe
   const getFieldValue = (item, fieldKey) => {
+    // ============================================
+    // PASO 1: INTENTAR OBTENER VALOR DIRECTO
+    // ============================================
+    // Acceso dinámico a propiedad: item[fieldKey]
+    // Ejemplo: Si fieldKey = 'nombre', obtiene item.nombre
     let value = item[fieldKey];
+    
+    // ============================================
+    // PASO 2: VALIDAR SI EL VALOR EXISTE Y NO ESTÁ VACÍO
+    // ============================================
+    // Validación triple:
+    // 1. value !== undefined: El campo existe en el objeto
+    // 2. value !== null: El campo no es null
+    // 3. value !== '': El campo no es string vacío
+    // Si pasa las 3 validaciones: Retornar el valor directamente (salida rápida)
     if (value !== undefined && value !== null && value !== '') return value;
 
+    // ============================================
+    // PASO 3: CAMPOS ALTERNATIVOS/CALCULADOS
+    // ============================================
+    // Si el valor directo no existe, buscar alternativas
+    // Objeto con funciones para campos especiales
     const alternativeFields = {
+      // ============================================
+      // CAMPO CALCULADO: nombre_completo
+      // ============================================
+      // Combina nombre y apellido en un solo string
       'nombre_completo': () => {
-        const nombre = item.nombre || '';
-        const apellido = item.apellido || '';
-        return `${nombre} ${apellido}`.trim();
+        const nombre = item.nombre || '';      // Si nombre es null, usar ''
+        const apellido = item.apellido || '';  // Si apellido es null, usar ''
+        return `${nombre} ${apellido}`.trim(); // Unir y quitar espacios extras
+        // EJEMPLOS:
+        // nombre='Juan', apellido='Pérez' → 'Juan Pérez'
+        // nombre='Juan', apellido=null → 'Juan'
+        // nombre=null, apellido='Pérez' → 'Pérez'
+        // .trim() quita espacios al inicio y final
       },
+      
+      // ============================================
+      // CAMPO COMPLEJO: propietario
+      // ============================================
+      // Maneja dos casos:
+      // 1. propietario es un objeto (viene del enriquecimiento)
+      // 2. propietario es un string o viene de otro campo
       'propietario': () => {
+        // CASO 1: propietario es un objeto
         if (item.propietario && typeof item.propietario === 'object') {
+          // Combinar nombre y apellido del objeto
           return `${item.propietario.nombre || ''} ${item.propietario.apellido || ''}`.trim();
+          // EJEMPLO:
+          // item.propietario = { nombre: 'María', apellido: 'García' }
+          // → 'María García'
         }
+        // CASO 2: propietario es un string o viene de otro campo
+        // Cadena de fallbacks: Intenta propietario, luego propietario_nombre, luego ''
         return item.propietario || item.propietario_nombre || '';
+        // EJEMPLOS:
+        // item.propietario = 'Juan Pérez' → 'Juan Pérez'
+        // item.propietario = null, item.propietario_nombre = 'María' → 'María'
+        // Ambos null → ''
       },
+      
+      // ============================================
+      // CAMPO COMPLEJO: propietario_nombre
+      // ============================================
+      // Similar a 'propietario' pero con orden de prioridad diferente
       'propietario_nombre': () => {
         if (item.propietario && typeof item.propietario === 'object') {
           return `${item.propietario.nombre || ''} ${item.propietario.apellido || ''}`.trim();
@@ -161,10 +510,22 @@ export default function HomePage() {
       }
     };
 
+    // ============================================
+    // PASO 4: EJECUTAR FUNCIÓN ALTERNATIVA SI EXISTE
+    // ============================================
+    // Buscar si hay función para este campo
     if (alternativeFields[fieldKey]) {
-      return alternativeFields[fieldKey]();
+      return alternativeFields[fieldKey]();  // Ejecutar la función y retornar resultado
+      // EJEMPLO:
+      // fieldKey = 'nombre_completo'
+      // alternativeFields['nombre_completo']() → ejecuta la función
     }
 
+    // ============================================
+    // PASO 5: RETORNAR VALOR ORIGINAL
+    // ============================================
+    // Si no hay alternativa, retornar el valor original
+    // Puede ser null, undefined, o ''
     return value;
   };
 
