@@ -26,8 +26,9 @@ const dataConfig = {
     // color: Color del tema (usado en gradientes y badges)
     color: 'blue',
     
-    // searchPlaceholder: Texto de ayuda en el input de búsqueda
-    searchPlaceholder: 'Buscar por nombre, cédula, teléfono o correo...',
+    // searchPlaceholder: Texto de ayuda en búsqueda
+    searchPlaceholder: 
+      'Buscar por nombre, cédula, teléfono o correo...',
     
     // columns: Array de objetos que define las columnas de la tabla
     columns: [
@@ -37,15 +38,18 @@ const dataConfig = {
         sortable: true                // Si se puede ordenar por esta columna
       },
       { 
-        key: 'nombre_completo',       // Campo calculado (no existe en BD)
-        label: 'Nombre Completo', 
-        type: 'computed',             // Tipo especial: se calcula en tiempo real
+        key: 'nombre_completo',
+        label: 'Nombre Completo',
+        // Campo calculado (no existe en BD)
+        type: 'computed',
+        // Tipo especial: se calcula en tiempo real
         sortable: true 
       },
       { 
         key: 'telefono', 
-        label: 'Teléfono', 
-        sortable: false               // No ordenable (no tiene sentido ordenar teléfonos)
+        label: 'Teléfono',
+        // No ordenable (no tiene sentido ordenar teléfonos)
+        sortable: false
       },
       { 
         key: 'correo', 
@@ -54,15 +58,20 @@ const dataConfig = {
       },
       { 
         key: 'fecha', 
-        label: 'Fecha Registro', 
-        type: 'date',                 // Tipo especial: se formatea como fecha
+        label: 'Fecha Registro',
+        // Tipo especial: se formatea como fecha
+        type: 'date',
         sortable: true 
       }
     ],
     
-    // searchFields: Campos en los que se busca cuando el usuario escribe
-    // IMPORTANTE: Estos son los campos del objeto, no las columnas visibles
-    searchFields: ['nombre', 'apellido', 'cc', 'correo', 'telefono']
+    // searchFields: Campos en los que se busca cuando 
+    // el usuario escribe
+    // IMPORTANTE: Estos son los campos del objeto,
+    // no las columnas visibles
+    searchFields: [
+      'nombre', 'apellido', 'cc', 'correo', 'telefono'
+    ]
   },
 
   // ============================================
@@ -73,7 +82,8 @@ const dataConfig = {
     title: 'Predios Registrados',
     icon: '🏘️',
     color: 'emerald',
-    searchPlaceholder: 'Buscar por dirección, propietario o tipo...',
+    searchPlaceholder: 
+      'Buscar por dirección, propietario o tipo...',
     columns: [
       { key: 'id', label: 'ID', sortable: true },
       { key: 'direccion', label: 'Dirección', sortable: true },
@@ -81,8 +91,9 @@ const dataConfig = {
       { key: 'telefono', label: 'Teléfono', sortable: false },
       { 
         key: 'tipo', 
-        label: 'Tipo', 
-        type: 'badge',                // Tipo especial: se muestra como badge con color
+        label: 'Tipo',
+        // Tipo especial: se muestra como badge con color
+        type: 'badge',
         sortable: true 
       },
       { 
@@ -92,7 +103,10 @@ const dataConfig = {
         sortable: true 
       }
     ],
-    searchFields: ['direccion', 'propietario_cc', 'propietario_nombre', 'telefono', 'correo', 'tipo']
+    searchFields: [
+      'direccion', 'propietario_cc', 'propietario_nombre',
+      'telefono', 'correo', 'tipo'
+    ]
   },
 
   // ============================================
@@ -103,7 +117,8 @@ const dataConfig = {
     title: 'Matrículas Registradas',
     icon: '📋',
     color: 'purple',
-    searchPlaceholder: 'Buscar por código, dirección o propietario...',
+    searchPlaceholder: 
+      'Buscar por código, dirección o propietario...',
     columns: [
       { key: 'cod_matricula', label: 'Código', sortable: true },
       { key: 'direccion', label: 'Dirección', sortable: true },
@@ -111,13 +126,17 @@ const dataConfig = {
       { key: 'tipo_predio', label: 'Tipo', sortable: true },
       { 
         key: 'estado', 
-        label: 'Estado', 
-        type: 'badge',                // Badge con colores según estado
+        label: 'Estado',
+        // Badge con colores según estado
+        type: 'badge',
         sortable: true 
       },
       { key: 'fecha', label: 'Fecha', type: 'date', sortable: true }
     ],
-    searchFields: ['cod_matricula', 'direccion', 'propietario_nombre', 'tipo_predio', 'estado']
+    searchFields: [
+      'cod_matricula', 'direccion', 'propietario_nombre',
+      'tipo_predio', 'estado'
+    ]
   },
 
   // ============================================
@@ -128,24 +147,49 @@ const dataConfig = {
     title: 'Facturas del Sistema',
     icon: '💰',
     color: 'green',
-    searchPlaceholder: 'Buscar por cédula, propietario, dirección o código...',
+    searchPlaceholder: 
+      'Buscar por cédula, propietario, dirección o código...',
     columns: [
       { key: 'id', label: 'ID', sortable: true },
       { key: 'cedula', label: 'Cédula', sortable: true },
-      { key: 'propietario', label: 'Propietario', sortable: true },
-      { key: 'direccion', label: 'Dirección', sortable: true },
-      { key: 'cod_matricula', label: 'Matrícula', sortable: true },
-      { key: 'fecha_creacion', label: 'Fecha Creación', type: 'date', sortable: true },
-      { key: 'fecha_vencimiento', label: 'Vencimiento', type: 'date', sortable: true },
       { 
-        key: 'valor_mensual', 
-        label: 'Valor Mensual', 
-        type: 'currency',             // Tipo especial: se formatea como moneda
+        key: 'propietario', 
+        label: 'Propietario', 
         sortable: true 
       },
       { 
-        key: 'meses_atrasados',       // Campo calculado en el servicio
-        label: 'Meses Atrasados', 
+        key: 'direccion', 
+        label: 'Dirección', 
+        sortable: true 
+      },
+      { 
+        key: 'cod_matricula', 
+        label: 'Matrícula', 
+        sortable: true 
+      },
+      { 
+        key: 'fecha_creacion', 
+        label: 'Fecha Creación', 
+        type: 'date', 
+        sortable: true 
+      },
+      { 
+        key: 'fecha_vencimiento', 
+        label: 'Vencimiento', 
+        type: 'date', 
+        sortable: true 
+      },
+      { 
+        key: 'valor_mensual', 
+        label: 'Valor Mensual',
+        // Tipo especial: se formatea como moneda
+        type: 'currency',
+        sortable: true 
+      },
+      { 
+        key: 'meses_atrasados',
+        label: 'Meses Atrasados',
+        // Campo calculado en el servicio
         sortable: true 
       },
       { 
@@ -156,7 +200,10 @@ const dataConfig = {
       },
       { key: 'estado', label: 'Estado', type: 'badge', sortable: true }
     ],
-    searchFields: ['cedula', 'propietario', 'direccion', 'cod_matricula', 'estado']
+    searchFields: [
+      'cedula', 'propietario', 'direccion',
+      'cod_matricula', 'estado'
+    ]
   },
 
   // ============================================
@@ -167,7 +214,8 @@ const dataConfig = {
     title: 'Solicitudes de Mantenimiento',
     icon: '📝',
     color: 'indigo',
-    searchPlaceholder: 'Buscar por código, dirección o propietario...',
+    searchPlaceholder: 
+      'Buscar por código, dirección o propietario...',
     columns: [
       { key: 'id', label: 'ID', sortable: true },
       { key: 'cod_matricula', label: 'Matrícula', sortable: true },
@@ -176,17 +224,22 @@ const dataConfig = {
       { key: 'estado', label: 'Estado', type: 'badge', sortable: true },
       { 
         key: 'prioridad', 
-        label: 'Prioridad', 
-        type: 'badge',                // Badge con colores según prioridad
+        label: 'Prioridad',
+        // Badge con colores según prioridad
+        type: 'badge',
         sortable: true 
       },
       { 
         key: 'observaciones', 
-        label: 'Observaciones', 
-        sortable: false               // No ordenable (texto largo)
+        label: 'Observaciones',
+        // No ordenable (texto largo)
+        sortable: false
       }
     ],
-    searchFields: ['id', 'cod_matricula', 'direccion', 'propietario_nombre', 'estado', 'prioridad']
+    searchFields: [
+      'id', 'cod_matricula', 'direccion',
+      'propietario_nombre', 'estado', 'prioridad'
+    ]
   }
 };
 ```
